@@ -1071,6 +1071,10 @@ impl OverlayApp {
             .rt
             .block_on(adapter.request_device(&wgpu::DeviceDescriptor {
                 label: Some("rayshot device"),
+                required_limits: wgpu::Limits {
+                    max_texture_dimension_2d: adapter.limits().max_texture_dimension_2d,
+                    ..wgpu::Limits::default()
+                },
                 ..Default::default()
             }))
             .context("failed to request GPU device")?;
@@ -1219,6 +1223,14 @@ impl OverlayApp {
 
     fn attach_frame(&mut self, event_loop: &ActiveEventLoop, frame: Frame) {
         let attach_started = std::time::Instant::now();
+        if let Some(shared) = self.shared.as_ref() {
+            eprintln!(
+                "[rayshot] attach frame {}x{}, device max_texture_dimension_2d {}",
+                frame.width,
+                frame.height,
+                shared.device.limits().max_texture_dimension_2d
+            );
+        }
         let frame = Arc::new(frame);
         let (fw, fh) = (frame.width as f32, frame.height as f32);
         self.frame = Some(frame.clone());
